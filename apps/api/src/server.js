@@ -10,7 +10,12 @@ const port = Number.parseInt(process.env.PORT || process.env.API_PORT || '3001',
 const databaseUrl = process.env.DATABASE_URL || '';
 
 const pool = databaseUrl
-  ? new pg.Pool({ connectionString: databaseUrl })
+  ? new pg.Pool({
+      connectionString: databaseUrl,
+      connectionTimeoutMillis: 8000,
+      idleTimeoutMillis: 30000,
+      query_timeout: 10000,
+    })
   : null;
 
 if (pool) {
