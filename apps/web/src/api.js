@@ -1,0 +1,27 @@
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001/v1';
+
+export async function apiRequest(path, options = {}) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {}),
+    },
+  });
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const errObj = data?.error || {};
+    const err = new Error(errObj.message || `HTTP ${res.status}`);
+    err.code = errObj.code || 'HTTP_ERROR';
+    err.status = res.status;
+    err.requestId = errObj.requestId;
+    throw err;
+  }
+  return data;
+}
+
+export function formatMinorUnits(amountMinor, currency) {
+  const value = (Number(amountMinor) / 100).toFixed(2);
+  return `${currency} ${value} (${amountMinor} minor)`;
+}

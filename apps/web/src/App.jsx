@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { SYNTHETIC_DISCLAIMER } from '@tokentrail/contracts';
-import { SYNTHETIC_AUTH_PRESETS, SYNTHETIC_MERCHANTS, SYNTHETIC_TOKENS } from '@tokentrail/fixtures';
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001/v1';
+import { API_BASE } from './api.js';
+import SubmitView from './transactions/SubmitView.jsx';
+import TransactionsView from './transactions/TransactionsView.jsx';
+import TokensView from './tokens/TokensView.jsx';
+import RulesView from './rules/RulesView.jsx';
+import ReconciliationView from './reconciliation/ReconciliationView.jsx';
 
 const TABS = [
-  { id: 'overview', label: 'Overview & Fixtures' },
+  { id: 'overview', label: 'Submit Authorization' },
   { id: 'transactions', label: 'Transactions' },
   { id: 'tokens', label: 'Tokens' },
   { id: 'rules', label: 'Rules' },
@@ -14,6 +17,7 @@ const TABS = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview');
+  const [selectedTxId, setSelectedTxId] = useState(null);
   const [healthState, setHealthState] = useState({ status: 'checking', data: null, error: null });
 
   const checkHealth = useCallback(async () => {
@@ -38,6 +42,11 @@ export default function App() {
     checkHealth();
   }, [checkHealth]);
 
+  function handleInspectTransaction(requestId) {
+    setSelectedTxId(requestId);
+    setActiveTab('transactions');
+  }
+
   return (
     <div>
       <div className="disclaimer-banner" role="banner">
@@ -50,14 +59,22 @@ export default function App() {
             <h1>TokenTrail Operator Console</h1>
             <p className="subtitle">Simulate payment decisions. Trace every state change.</p>
           </div>
-          <div>
+          <div className="inline-row">
+            {healthState.status === 'ok' && (
+              <span className="status-pill status-approved">API HEALTHY</span>
+            )}
+            {healthState.status === 'error' && (
+              <span className="status-pill status-declined" title={healthState.error}>
+                API UNREACHABLE
+              </span>
+            )}
             <button
               type="button"
-              className="btn"
+              className="btn btn-secondary"
               onClick={checkHealth}
               disabled={healthState.status === 'checking'}
             >
-              {healthState.status === 'checking' ? 'Checking API...' : 'Refresh API Health'}
+              {healthState.status === 'checking' ? 'Checking...' : 'Check API'}
             </button>
           </div>
         </header>
@@ -77,63 +94,13 @@ export default function App() {
           ))}
         </nav>
 
-        <section className="card" aria-live="polite">
-          <h2>API Connectivity</h2>
-          {healthState.status === 'checking' && <p>Checking <span className="mono">{API_BASE}/health</span>...</p>}
-          {healthState.status === 'ok' && (
-            <p>
-              <span className="status-pill status-ok">HEALTHY</span>{' '}
-              Service <span className="mono">{healthState.data.service}</span> responded at{' '}
-              <span className="mono">{healthState.data.timestamp}</span>
-            </p>
-          )}
-          {healthState.status === 'error' && (
-            <p>
-              <span className="status-pill status-err">UNREACHABLE</span>{' '}
-              Could not reach <span className="mono">{API_BASE}/health</span> ({healthState.error}). Start the API server to connect.
-            </p>
-          )}
-        </section>
-
-        {activeTab === 'overview' && (
-          <section className="card">
-            <h2>Synthetic Seed Fixtures</h2>
-            <p className="subtitle">
-              Phase 1 workspace initialized. Authorization submission and ledger views will connect in Phases 3–4.
-            </p>
-            <div className="grid-list">
-              <div>
-                <strong>Merchants ({SYNTHETIC_MERCHANTS.length}):</strong>{' '}
-                {SYNTHETIC_MERCHANTS.map((m) => (
-                  <span key={m.id} className="mono" style={{ marginRight: '0.75rem' }}>
-                    {m.name}
-                  </span>
-                ))}
-              </div>
-              <div>
-                <strong>Tokens ({SYNTHETIC_TOKENS.length}):</strong>{' '}
-                {SYNTHETIC_TOKENS.map((t) => (
-                  <span key={t.id} className="mono" style={{ marginRight: '0.75rem' }}>
-                    {t.tokenRef} ({t.state})
-                  </span>
-                ))}
-              </div>
-              <div>
-                <strong>Presets ({SYNTHETIC_AUTH_PRESETS.length}):</strong>{' '}
-                {SYNTHETIC_AUTH_PRESETS.map((p) => p.label).join(' | ')}
-              </div>
-            </div>
-          </section>
+        {activeTab === 'overview' && <SubmitView onInspectTransaction={handleInspectTransaction} />}
+        {activeTab === 'transactions' && (
+          <TransactionsView selectedId={selectedTxId} onSelectId={setSelectedTxId} />
         )}
-
-        {activeTab !== 'overview' && (
-          <section className="card">
-            <h2>{TABS.find((t) => t.id === activeTab)?.label}</h2>
-            <p className="subtitle">
-              This view is scheduled for Phases 3–5 once PostgreSQL schema, authorization transactions, token lifecycle APIs, and the reconciliation worker are implemented.
-            </p>
-          </section>
-        )}
+        {activeTab === 'tokens' && <TokensView />}
+        {activeTab === 'rules' && <RulesView />}
+        {activeTab === 'reconciliation' && <ReconciliationView />}
       </main>
     </div>
   );

@@ -4,6 +4,9 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import { ERROR_CODES, SYNTHETIC_DISCLAIMER } from '@tokentrail/contracts';
 import { registerAuthorizationRoutes } from './routes/authorizations.js';
+import { registerTokenRoutes } from './routes/tokens.js';
+import { registerTransactionRoutes } from './routes/transactions.js';
+import { registerRuleRoutes } from './routes/rules.js';
 
 const LOOPBACK_ORIGINS = [
   'http://127.0.0.1:5173',
@@ -137,6 +140,9 @@ export async function buildApp({ pool = null, logger = false } = {}) {
   });
 
   await registerAuthorizationRoutes(app, { pool });
+  await registerTokenRoutes(app, { pool });
+  await registerTransactionRoutes(app, { pool });
+  await registerRuleRoutes(app, { pool });
 
   return app;
 }
