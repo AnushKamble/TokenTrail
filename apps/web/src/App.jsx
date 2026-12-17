@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { SYNTHETIC_DISCLAIMER } from '@tokentrail/contracts';
-import { API_BASE } from './api.js';
+import { API_BASE, getOperatorToken, setOperatorToken } from './api.js';
 import SubmitView from './transactions/SubmitView.jsx';
 import TransactionsView from './transactions/TransactionsView.jsx';
 import TokensView from './tokens/TokensView.jsx';
@@ -19,6 +19,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedTxId, setSelectedTxId] = useState(null);
   const [healthState, setHealthState] = useState({ status: 'checking', data: null, error: null });
+  const [tokenInput, setTokenInput] = useState(() => getOperatorToken());
+  const [tokenSaved, setTokenSaved] = useState(() => Boolean(getOperatorToken()));
 
   const checkHealth = useCallback(async () => {
     setHealthState({ status: 'checking', data: null, error: null });
@@ -60,6 +62,27 @@ export default function App() {
             <p className="subtitle">Simulate payment decisions. Trace every state change.</p>
           </div>
           <div className="inline-row">
+            <input
+              type="password"
+              aria-label="Operator Bearer Token"
+              placeholder="Operator token (if auth enabled)"
+              value={tokenInput}
+              onChange={(e) => {
+                setTokenInput(e.target.value);
+                setTokenSaved(false);
+              }}
+              style={{ width: '210px' }}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setOperatorToken(tokenInput.trim());
+                setTokenSaved(Boolean(tokenInput.trim()));
+              }}
+            >
+              {tokenSaved ? 'Token Active' : 'Set Token'}
+            </button>
             {healthState.status === 'ok' && (
               <span className="status-pill status-approved">API HEALTHY</span>
             )}

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
 import { ERROR_CODES, SYNTHETIC_DISCLAIMER } from '@tokentrail/contracts';
 import { registerAuthorizationRoutes } from './routes/authorizations.js';
 import { registerTokenRoutes } from './routes/tokens.js';
@@ -10,19 +11,35 @@ import { registerRuleRoutes } from './routes/rules.js';
 import { registerReconciliationRoutes } from './routes/reconciliation.js';
 import { registerDemoRoutes } from './routes/demo.js';
 import { buildOpenApiSpec } from './openapi.js';
+import { registerAuthAndAudit } from './security/auth.js';
 
-const LOOPBACK_ORIGINS = [
+const DEFAULT_LOOPBACK_ORIGINS = [
   'http://127.0.0.1:5173',
   'http://localhost:5173',
 ];
+
+function resolveAllowedOrigins(env = process.env) {
+  const custom = env.CORS_ALLOWED_ORIGINS;
+  if (typeof custom === 'string' && custom.trim().length > 0) {
+    return custom.split(',').map((o) => o.trim()).filter(Boolean);
+  }
+  return DEFAULT_LOOPBACK_ORIGINS;
+}
 
 /**
  * Builds the Fastify API application without binding a network port.
  * @param {object} [options]
  * @param {import('pg').Pool | null} [options.pool]
  * @param {boolean} [options.logger]
+ * @param {Record<string, string | undefined>} [options.env]
+ * @param {number} [options.rateLimitMax]
  */
-export async function buildApp({ pool = null, logger = false } = {}) {
+export async function buildApp({
+  pool = null,
+  logger = false,
+  env = process.env,
+  rateLimitMax = Number.parseInt(env.RATE_LIMIT_MAX || '120', 10),
+} = {}) {
   const app = Fastify({
     logger: logger
       ? {
@@ -53,9 +70,27 @@ export async function buildApp({ pool = null, logger = false } = {}) {
   });
 
   await app.register(cors, {
-    origin: LOOPBACK_ORIGINS,
+    origin: resolveAllowedOrigins(env),
     methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Request-Id'],
   });
+
+  await app.register(rateLimit, {
+    max: rateLimitMax,
+    timeWindow: '1 minute',
+    errorResponseBuilder(request) {
+      return {
+        statusCode: 429,
+        error: {
+          code: ERROR_CODES.RATE_LIMITED,
+          message: 'Rate limit exceeded. Please retry shortly.',
+          requestId: request.id,
+        },
+      };
+    },
+  });
+
+  registerAuthAndAudit(app, { env });
 
   app.addHook('onSend', async (request, reply, payload) => {
     reply.header('x-request-id', request.id);
@@ -81,6 +116,16 @@ export async function buildApp({ pool = null, logger = false } = {}) {
         error: {
           code: ERROR_CODES.VALIDATION_ERROR,
           message: 'Invalid request payload.',
+          requestId,
+        },
+      });
+    }
+
+    if (statusCode === 429) {
+      return reply.status(429).send({
+        error: {
+          code: ERROR_CODES.RATE_LIMITED,
+          message: 'Rate limit exceeded. Please retry shortly.',
           requestId,
         },
       });
