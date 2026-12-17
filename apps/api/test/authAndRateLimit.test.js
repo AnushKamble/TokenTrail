@@ -75,4 +75,47 @@ describe('Authentication, RBAC, CORS, and rate limiting', () => {
     expect(r3.json().error.code).toBe('RATE_LIMITED');
     await app.close();
   });
+
+  it('uses x-forwarded-for client IP for rate limiting when trustProxy is enabled', async () => {
+    const app = await buildApp({ rateLimitMax: 1 });
+
+    const clientA1 = await app.inject({
+      method: 'GET',
+      url: '/v1/health',
+      headers: { 'x-forwarded-for': '203.0.113.10' },
+    });
+    const clientB1 = await app.inject({
+      method: 'GET',
+      url: '/v1/health',
+      headers: { 'x-forwarded-for': '203.0.113.20' },
+    });
+    const clientA2 = await app.inject({
+      method: 'GET',
+      url: '/v1/health',
+      headers: { 'x-forwarded-for': '203.0.113.10' },
+    });
+
+    expect(clientA1.statusCode).toBe(200);
+    expect(clientB1.statusCode).toBe(200);
+    expect(clientA2.statusCode).toBe(429);
+
+    await app.close();
+  });
+
+  it('strips trailing slashes from CORS_ALLOWED_ORIGINS', async () => {
+    const app = await buildApp({
+      env: {
+        CORS_ALLOWED_ORIGINS: 'https://tokentrail-web.example.com/',
+      },
+    });
+
+    const corsRes = await app.inject({
+      method: 'GET',
+      url: '/v1/health',
+      headers: { origin: 'https://tokentrail-web.example.com' },
+    });
+    expect(corsRes.headers['access-control-allow-origin']).toBe('https://tokentrail-web.example.com');
+
+    await app.close();
+  });
 });

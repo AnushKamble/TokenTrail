@@ -21,7 +21,10 @@ const DEFAULT_LOOPBACK_ORIGINS = [
 function resolveAllowedOrigins(env = process.env) {
   const custom = env.CORS_ALLOWED_ORIGINS;
   if (typeof custom === 'string' && custom.trim().length > 0) {
-    return custom.split(',').map((o) => o.trim()).filter(Boolean);
+    return custom
+      .split(',')
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
   }
   return DEFAULT_LOOPBACK_ORIGINS;
 }
