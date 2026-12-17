@@ -21,6 +21,7 @@ export default function App() {
   const [healthState, setHealthState] = useState({ status: 'checking', data: null, error: null });
   const [tokenInput, setTokenInput] = useState(() => getOperatorToken());
   const [tokenSaved, setTokenSaved] = useState(() => Boolean(getOperatorToken()));
+  const [tokenVersion, setTokenVersion] = useState(0);
 
   const checkHealth = useCallback(async () => {
     setHealthState({ status: 'checking', data: null, error: null });
@@ -79,6 +80,7 @@ export default function App() {
               onClick={() => {
                 setOperatorToken(tokenInput.trim());
                 setTokenSaved(Boolean(tokenInput.trim()));
+                setTokenVersion((v) => v + 1);
               }}
             >
               {tokenSaved ? 'Token Active' : 'Set Token'}
@@ -117,13 +119,15 @@ export default function App() {
           ))}
         </nav>
 
-        {activeTab === 'overview' && <SubmitView onInspectTransaction={handleInspectTransaction} />}
-        {activeTab === 'transactions' && (
-          <TransactionsView selectedId={selectedTxId} onSelectId={setSelectedTxId} />
+        {activeTab === 'overview' && (
+          <SubmitView key={`overview-${tokenVersion}`} onInspectTransaction={handleInspectTransaction} />
         )}
-        {activeTab === 'tokens' && <TokensView />}
-        {activeTab === 'rules' && <RulesView />}
-        {activeTab === 'reconciliation' && <ReconciliationView />}
+        {activeTab === 'transactions' && (
+          <TransactionsView key={`transactions-${tokenVersion}`} selectedId={selectedTxId} onSelectId={setSelectedTxId} />
+        )}
+        {activeTab === 'tokens' && <TokensView key={`tokens-${tokenVersion}`} />}
+        {activeTab === 'rules' && <RulesView key={`rules-${tokenVersion}`} />}
+        {activeTab === 'reconciliation' && <ReconciliationView key={`recon-${tokenVersion}`} />}
       </main>
     </div>
   );
