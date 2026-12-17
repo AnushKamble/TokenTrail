@@ -7,6 +7,8 @@ import { registerAuthorizationRoutes } from './routes/authorizations.js';
 import { registerTokenRoutes } from './routes/tokens.js';
 import { registerTransactionRoutes } from './routes/transactions.js';
 import { registerRuleRoutes } from './routes/rules.js';
+import { registerReconciliationRoutes } from './routes/reconciliation.js';
+import { registerDemoRoutes } from './routes/demo.js';
 
 const LOOPBACK_ORIGINS = [
   'http://127.0.0.1:5173',
@@ -143,6 +145,8 @@ export async function buildApp({ pool = null, logger = false } = {}) {
   await registerTokenRoutes(app, { pool });
   await registerTransactionRoutes(app, { pool });
   await registerRuleRoutes(app, { pool });
+  await registerReconciliationRoutes(app, { pool });
+  await registerDemoRoutes(app, { pool });
 
   return app;
 }

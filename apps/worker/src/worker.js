@@ -1,17 +1,34 @@
+import { processOutboxBatch } from './outbox/outboxProcessor.js';
+import { runPendingReconciliation } from './reconciliation/reconcile.js';
+
 /**
  * Creates a controllable outbox & reconciliation worker handle.
- * Full outbox leasing and reconciliation logic is implemented in Phase 5.
  * @param {object} [options]
  * @param {import('pg').Pool | null} [options.pool]
  * @param {number} [options.pollIntervalMs]
+ * @param {number} [options.leaseSeconds]
+ * @param {number} [options.maxAttempts]
+ * @param {(event: any) => Promise<void> | void} [options.onDeliver]
  */
-export function createWorker({ pool = null, pollIntervalMs = 1000 } = {}) {
+export function createWorker({
+  pool = null,
+  pollIntervalMs = 1000,
+  leaseSeconds = 30,
+  maxAttempts = 5,
+  onDeliver = null,
+} = {}) {
   let timer = null;
   let running = false;
 
   async function tick() {
-    if (!pool) return;
-    await pool.query('SELECT 1');
+    if (!pool) return { outbox: [], reconciliation: null };
+    const outbox = await processOutboxBatch(pool, {
+      leaseSeconds,
+      maxAttempts,
+      onDeliver,
+    });
+    const reconciliation = await runPendingReconciliation(pool);
+    return { outbox, reconciliation };
   }
 
   return {
@@ -25,8 +42,8 @@ export function createWorker({ pool = null, pollIntervalMs = 1000 } = {}) {
       if (running) return;
       running = true;
       timer = setInterval(() => {
-        tick().catch(() => {
-          // Swallow transient poll errors in scaffold; structured logging added in Phase 5
+        tick().catch((err) => {
+          console.error('Worker tick failed:', err?.message || 'unknown error');
         });
       }, pollIntervalMs);
     },
