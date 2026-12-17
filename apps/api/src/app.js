@@ -3,6 +3,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import { ERROR_CODES, SYNTHETIC_DISCLAIMER } from '@tokentrail/contracts';
+import { registerAuthorizationRoutes } from './routes/authorizations.js';
 
 const LOOPBACK_ORIGINS = [
   'http://127.0.0.1:5173',
@@ -134,6 +135,8 @@ export async function buildApp({ pool = null, logger = false } = {}) {
       });
     }
   });
+
+  await registerAuthorizationRoutes(app, { pool });
 
   return app;
 }
