@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import pg from 'pg';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { runMigrations } from '../../src/db/migrate.js';
@@ -9,7 +10,7 @@ import {
 } from '../../../worker/src/outbox/outboxProcessor.js';
 import { runPendingReconciliation } from '../../../worker/src/reconciliation/reconcile.js';
 import { buildApp } from '../../src/app.js';
-import { SYNTHETIC_MERCHANTS, SYNTHETIC_TOKENS } from '@tokentrail/fixtures';
+import { SYNTHETIC_ACCOUNTS, SYNTHETIC_MERCHANTS } from '@tokentrail/fixtures';
 
 const databaseUrl = process.env.DATABASE_URL;
 const describeDb = databaseUrl ? describe : describe.skip;
@@ -17,11 +18,17 @@ const describeDb = databaseUrl ? describe : describe.skip;
 describeDb('Outbox lease recovery, idempotent delivery, and reconciliation (integration)', () => {
   /** @type {import('pg').Pool} */
   let pool;
+  const isolatedTokenRef = `tok_syn_recon_${Date.now()}`;
 
   beforeAll(async () => {
     pool = new pg.Pool({ connectionString: databaseUrl });
     await runMigrations(pool);
     await seedSyntheticData(pool);
+    await pool.query(
+      `INSERT INTO payment_tokens (id, account_id, token_ref, state, expires_at)
+       VALUES ($1, $2, $3, 'ACTIVE', '2030-01-01T00:00:00.000Z')`,
+      [crypto.randomUUID(), SYNTHETIC_ACCOUNTS[0].id, isolatedTokenRef],
+    );
   });
 
   afterAll(async () => {
@@ -33,7 +40,7 @@ describeDb('Outbox lease recovery, idempotent delivery, and reconciliation (inte
       pool,
       payload: {
         merchantId: SYNTHETIC_MERCHANTS[0].id,
-        tokenRef: SYNTHETIC_TOKENS[0].tokenRef,
+        tokenRef: isolatedTokenRef,
         amountMinor: 1100,
         currency: 'USD',
       },
@@ -82,12 +89,13 @@ describeDb('Outbox lease recovery, idempotent delivery, and reconciliation (inte
         pool,
         payload: {
           merchantId: SYNTHETIC_MERCHANTS[0].id,
-          tokenRef: SYNTHETIC_TOKENS[0].tokenRef,
+          tokenRef: isolatedTokenRef,
           amountMinor: 1400,
           currency: 'USD',
         },
         idempotencyKey: `recon-test-${Date.now()}`,
       });
+      expect(auth.body.status).toBe('APPROVED');
       const reqId = auth.body.requestId;
 
       const injectRes = await app.inject({

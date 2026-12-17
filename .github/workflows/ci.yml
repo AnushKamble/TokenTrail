@@ -34,8 +34,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - run: pnpm test
+      - run: pnpm test:coverage
       - run: pnpm build
+      - run: pnpm audit --audit-level=high
       - name: Run migrations, seed, and integration tests
         env:
           DATABASE_URL: postgres://tokentrail:tokentrail_ci_password@127.0.0.1:5432/tokentrail
