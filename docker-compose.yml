@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tokentrail}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tokentrail_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-tokentrail}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - tokentrail_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tokentrail} -d ${POSTGRES_DB:-tokentrail}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      APP_HOST: 0.0.0.0
+      API_PORT: 3001
+      DATABASE_URL: postgres://${POSTGRES_USER:-tokentrail}:${POSTGRES_PASSWORD:-tokentrail_local_dev}@postgres:5432/${POSTGRES_DB:-tokentrail}
+      DEMO_FAULT_INJECTION_ENABLED: ${DEMO_FAULT_INJECTION_ENABLED:-false}
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.worker
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      DATABASE_URL: postgres://${POSTGRES_USER:-tokentrail}:${POSTGRES_PASSWORD:-tokentrail_local_dev}@postgres:5432/${POSTGRES_DB:-tokentrail}
+      WORKER_POLL_INTERVAL_MS: ${WORKER_POLL_INTERVAL_MS:-1000}
+      OUTBOX_LEASE_SECONDS: ${OUTBOX_LEASE_SECONDS:-30}
+      OUTBOX_MAX_ATTEMPTS: ${OUTBOX_MAX_ATTEMPTS:-5}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.web
+    restart: unless-stopped
+    environment:
+      VITE_API_BASE_URL: http://127.0.0.1:3001/v1
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  tokentrail_pgdata:

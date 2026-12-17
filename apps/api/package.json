@@ -1,0 +1,21 @@
+{
+  "name": "@tokentrail/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest run",
+    "build": "node -e \"import('./src/app.js').then(() => console.log('api syntax ok'))\""
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.0",
+    "@fastify/helmet": "^13.0.1",
+    "@tokentrail/contracts": "workspace:*",
+    "@tokentrail/fixtures": "workspace:*",
+    "fastify": "^5.2.1",
+    "pg": "^8.14.1"
+  }
+}

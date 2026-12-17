@@ -1,0 +1,27 @@
+{
+  "name": "tokentrail",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Synthetic-only educational payment authorization and token-lifecycle simulator",
+  "type": "module",
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "build": "pnpm -r --if-present build",
+    "dev:api": "pnpm --filter @tokentrail/api dev",
+    "dev:worker": "pnpm --filter @tokentrail/worker dev",
+    "dev:web": "pnpm --filter @tokentrail/web dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^17.0.0",
+    "vitest": "^3.1.0"
+  }
+}

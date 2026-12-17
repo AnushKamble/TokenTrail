@@ -1,0 +1,17 @@
+FROM node:24-alpine
+
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json pnpm-workspace.yaml ./
+COPY packages/contracts/package.json ./packages/contracts/
+COPY packages/fixtures/package.json ./packages/fixtures/
+COPY apps/worker/package.json ./apps/worker/
+
+RUN pnpm install --filter @tokentrail/worker...
+
+COPY packages/contracts ./packages/contracts
+COPY packages/fixtures ./packages/fixtures
+COPY apps/worker ./apps/worker
+
+CMD ["pnpm", "--filter", "@tokentrail/worker", "start"]

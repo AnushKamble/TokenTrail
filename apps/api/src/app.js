@@ -1,0 +1,139 @@
+import crypto from 'node:crypto';
+import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import { ERROR_CODES, SYNTHETIC_DISCLAIMER } from '@tokentrail/contracts';
+
+const LOOPBACK_ORIGINS = [
+  'http://127.0.0.1:5173',
+  'http://localhost:5173',
+];
+
+/**
+ * Builds the Fastify API application without binding a network port.
+ * @param {object} [options]
+ * @param {import('pg').Pool | null} [options.pool]
+ * @param {boolean} [options.logger]
+ */
+export async function buildApp({ pool = null, logger = false } = {}) {
+  const app = Fastify({
+    logger: logger
+      ? {
+          level: 'info',
+          serializers: {
+            req(req) {
+              return {
+                method: req.method,
+                url: req.url,
+                requestId: req.id,
+              };
+            },
+          },
+        }
+      : false,
+    bodyLimit: 16384, // 16 KiB max payload
+    genReqId(req) {
+      const incoming = req.headers['x-request-id'];
+      if (typeof incoming === 'string' && incoming.trim().length > 0 && incoming.length <= 64) {
+        return incoming.trim();
+      }
+      return crypto.randomUUID();
+    },
+  });
+
+  await app.register(helmet, {
+    contentSecurityPolicy: false,
+  });
+
+  await app.register(cors, {
+    origin: LOOPBACK_ORIGINS,
+    methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+  });
+
+  app.addHook('onSend', async (request, reply, payload) => {
+    reply.header('x-request-id', request.id);
+    return payload;
+  });
+
+  app.setErrorHandler((error, request, reply) => {
+    const requestId = request.id;
+    const statusCode = error.statusCode ?? 500;
+
+    if (statusCode === 413) {
+      return reply.status(413).send({
+        error: {
+          code: ERROR_CODES.PAYLOAD_TOO_LARGE,
+          message: 'Request payload exceeds maximum allowed size.',
+          requestId,
+        },
+      });
+    }
+
+    if (statusCode === 400 || error.validation) {
+      return reply.status(400).send({
+        error: {
+          code: ERROR_CODES.VALIDATION_ERROR,
+          message: 'Invalid request payload.',
+          requestId,
+        },
+      });
+    }
+
+    if (statusCode >= 500) {
+      return reply.status(500).send({
+        error: {
+          code: ERROR_CODES.INTERNAL_ERROR,
+          message: 'Internal server error.',
+          requestId,
+        },
+      });
+    }
+
+    return reply.status(statusCode).send({
+      error: {
+        code: error.code || ERROR_CODES.DOMAIN_INVALID,
+        message: error.message || 'Request rejected.',
+        requestId,
+      },
+    });
+  });
+
+  app.get('/v1/health', async () => ({
+    status: 'ok',
+    service: 'tokentrail-api',
+    syntheticOnly: true,
+    disclaimer: SYNTHETIC_DISCLAIMER,
+    timestamp: new Date().toISOString(),
+  }));
+
+  app.get('/v1/ready', async (request, reply) => {
+    if (!pool) {
+      return reply.status(503).send({
+        error: {
+          code: ERROR_CODES.SERVICE_UNAVAILABLE,
+          message: 'Database pool is not configured.',
+          requestId: request.id,
+        },
+      });
+    }
+
+    try {
+      await pool.query('SELECT 1');
+      return {
+        status: 'ready',
+        db: 'connected',
+        timestamp: new Date().toISOString(),
+      };
+    } catch {
+      return reply.status(503).send({
+        error: {
+          code: ERROR_CODES.SERVICE_UNAVAILABLE,
+          message: 'Database connection check failed.',
+          requestId: request.id,
+        },
+      });
+    }
+  });
+
+  return app;
+}

@@ -1,0 +1,18 @@
+FROM node:24-alpine
+
+WORKDIR /app
+RUN corepack enable
+
+COPY package.json pnpm-workspace.yaml ./
+COPY packages/contracts/package.json ./packages/contracts/
+COPY packages/fixtures/package.json ./packages/fixtures/
+COPY apps/web/package.json ./apps/web/
+
+RUN pnpm install --filter @tokentrail/web...
+
+COPY packages/contracts ./packages/contracts
+COPY packages/fixtures ./packages/fixtures
+COPY apps/web ./apps/web
+
+EXPOSE 5173
+CMD ["pnpm", "--filter", "@tokentrail/web", "dev", "--host", "0.0.0.0", "--port", "5173"]
