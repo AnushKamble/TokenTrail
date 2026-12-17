@@ -1,4 +1,5 @@
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001/v1').replace(/\/+$/, '');
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001/v1').replace(/\/+$/, '');
+export const API_BASE = rawApiBase.endsWith('/v1') ? rawApiBase : `${rawApiBase}/v1`;
 
 const TOKEN_STORAGE_KEY = 'tokentrail_operator_token';
 
