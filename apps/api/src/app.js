@@ -41,6 +41,7 @@ export async function buildApp({
   rateLimitMax = Number.parseInt(env.RATE_LIMIT_MAX || '120', 10),
 } = {}) {
   const app = Fastify({
+    trustProxy: true,
     logger: logger
       ? {
           level: 'info',

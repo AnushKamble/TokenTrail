@@ -3,15 +3,17 @@ FROM node:24-alpine
 WORKDIR /app
 RUN corepack enable
 
-COPY package.json pnpm-workspace.yaml ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/contracts/package.json ./packages/contracts/
 COPY packages/fixtures/package.json ./packages/fixtures/
+COPY apps/worker/package.json ./apps/worker/
 COPY apps/api/package.json ./apps/api/
 
-RUN pnpm install --filter @tokentrail/api...
+RUN pnpm install --frozen-lockfile --filter @tokentrail/api...
 
 COPY packages/contracts ./packages/contracts
 COPY packages/fixtures ./packages/fixtures
+COPY apps/worker ./apps/worker
 COPY apps/api ./apps/api
 
 EXPOSE 3001

@@ -13,6 +13,12 @@ const pool = databaseUrl
   ? new pg.Pool({ connectionString: databaseUrl })
   : null;
 
+if (pool) {
+  pool.on('error', (err) => {
+    console.error('Unexpected PostgreSQL pool error:', err);
+  });
+}
+
 const app = await buildApp({ pool, logger: true });
 
 let embeddedWorker = null;

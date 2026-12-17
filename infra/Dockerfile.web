@@ -3,12 +3,12 @@ FROM node:24-alpine
 WORKDIR /app
 RUN corepack enable
 
-COPY package.json pnpm-workspace.yaml ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages/contracts/package.json ./packages/contracts/
 COPY packages/fixtures/package.json ./packages/fixtures/
 COPY apps/web/package.json ./apps/web/
 
-RUN pnpm install --filter @tokentrail/web...
+RUN pnpm install --frozen-lockfile --filter @tokentrail/web...
 
 COPY packages/contracts ./packages/contracts
 COPY packages/fixtures ./packages/fixtures

@@ -12,8 +12,8 @@ services:
     name: tokentrail-api
     runtime: node
     plan: free
-    buildCommand: pnpm install --frozen-lockfile
-    startCommand: pnpm db:migrate && pnpm db:seed && pnpm --filter @tokentrail/api start
+    buildCommand: mkdir -p "$HOME/.local/bin" && corepack enable --install-directory "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH" && pnpm install --frozen-lockfile
+    startCommand: node apps/api/src/db/migrate.js && node apps/api/src/db/seed.js && node apps/api/src/server.js
     healthCheckPath: /v1/health
     envVars:
       - key: NODE_ENV
@@ -40,7 +40,7 @@ services:
   - type: web
     name: tokentrail-web
     runtime: static
-    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @tokentrail/web build
+    buildCommand: mkdir -p "$HOME/.local/bin" && corepack enable --install-directory "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH" && pnpm install --frozen-lockfile --prod=false && pnpm --filter @tokentrail/web build
     staticPublishPath: apps/web/dist
     envVars:
       - key: VITE_API_BASE_URL
