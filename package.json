@@ -12,8 +12,10 @@
     "lint": "eslint .",
     "test": "vitest run --exclude **/test/integration/** --exclude **/e2e/**",
     "test:unit": "vitest run --exclude **/test/integration/** --exclude **/e2e/**",
+    "test:coverage": "vitest run --exclude **/test/integration/** --exclude **/e2e/** --coverage --coverage.provider=v8 --coverage.include=apps/api/src/authorization/stateMachine.js --coverage.include=apps/api/src/tokens/stateMachine.js --coverage.include=apps/api/src/security/validation.js --coverage.include=apps/api/src/risk/rulesEngine.js --coverage.include=apps/api/src/ledger/ledgerService.js --coverage.include=apps/worker/src/reconciliation/reconcile.js",
     "test:integration": "pnpm --filter @tokentrail/api test:integration",
     "test:e2e": "pnpm --filter @tokentrail/web test:e2e",
+    "benchmark": "node benchmarks/runBenchmarks.js",
     "db:migrate": "pnpm --filter @tokentrail/api db:migrate",
     "db:seed": "pnpm --filter @tokentrail/api db:seed",
     "build": "pnpm -r --if-present build",
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
+    "@vitest/coverage-v8": "^3.2.7",
     "eslint": "^9.22.0",
     "eslint-plugin-react": "^7.37.5",
     "globals": "^17.0.0",

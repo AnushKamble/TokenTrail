@@ -1,0 +1,28 @@
+{
+  "syntheticDisclaimer": "Synthetic-only educational simulator benchmarks. Not real payment performance.",
+  "environment": {
+    "os": "win32 10.0.26300 (x64)",
+    "cpuModel": "AMD Ryzen 9 8940HX with Radeon Graphics        ",
+    "cpuCores": 32,
+    "totalMemoryMb": 15578,
+    "nodeVersion": "v24.15.0",
+    "commit": "7d77077",
+    "timestamp": "2026-12-17T18:15:20.382Z"
+  },
+  "inMemoryReconciliation": {
+    "scope": "in-memory pure reconciliation engine (no DB I/O)",
+    "entryCount": 100001,
+    "requestCount": 50000,
+    "discrepancyCount": 1,
+    "repetitionsMs": [
+      76.61,
+      48.69,
+      46.58
+    ],
+    "medianMs": 48.69
+  },
+  "dbBenchmarks": {
+    "status": "NOT_MEASURED",
+    "reason": "DATABASE_URL unset; PostgreSQL not running locally."
+  }
+}
