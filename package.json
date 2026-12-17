@@ -10,8 +10,11 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "test": "vitest run",
-    "test:unit": "vitest run",
+    "test": "vitest run --exclude **/test/integration/**",
+    "test:unit": "vitest run --exclude **/test/integration/**",
+    "test:integration": "pnpm --filter @tokentrail/api test:integration",
+    "db:migrate": "pnpm --filter @tokentrail/api db:migrate",
+    "db:seed": "pnpm --filter @tokentrail/api db:seed",
     "build": "pnpm -r --if-present build",
     "dev:api": "pnpm --filter @tokentrail/api dev",
     "dev:worker": "pnpm --filter @tokentrail/worker dev",

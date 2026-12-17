@@ -9,6 +9,20 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tokentrail
+          POSTGRES_PASSWORD: tokentrail_ci_password
+          POSTGRES_DB: tokentrail
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,3 +36,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+      - name: Run migrations, seed, and integration tests
+        env:
+          DATABASE_URL: postgres://tokentrail:tokentrail_ci_password@127.0.0.1:5432/tokentrail
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+          pnpm test:integration
