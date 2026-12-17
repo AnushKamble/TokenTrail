@@ -9,6 +9,7 @@ import { registerTransactionRoutes } from './routes/transactions.js';
 import { registerRuleRoutes } from './routes/rules.js';
 import { registerReconciliationRoutes } from './routes/reconciliation.js';
 import { registerDemoRoutes } from './routes/demo.js';
+import { buildOpenApiSpec } from './openapi.js';
 
 const LOOPBACK_ORIGINS = [
   'http://127.0.0.1:5173',
@@ -103,6 +104,8 @@ export async function buildApp({ pool = null, logger = false } = {}) {
       },
     });
   });
+
+  app.get('/v1/openapi.json', async () => buildOpenApiSpec());
 
   app.get('/v1/health', async () => ({
     status: 'ok',
