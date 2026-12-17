@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { createWorker } from '@tokentrail/worker';
 import { buildApp } from './app.js';
 import { assertValidAuthConfig } from './security/auth.js';
 
@@ -14,10 +15,20 @@ const pool = databaseUrl
 
 const app = await buildApp({ pool, logger: true });
 
+let embeddedWorker = null;
+if (process.env.ENABLE_EMBEDDED_WORKER === 'true' && pool) {
+  const pollIntervalMs = Number.parseInt(process.env.WORKER_POLL_INTERVAL_MS || '2000', 10);
+  embeddedWorker = createWorker({ pool, pollIntervalMs });
+  embeddedWorker.start();
+}
+
 try {
   await app.listen({ host, port });
 } catch (err) {
   app.log.error({ err }, 'Failed to start TokenTrail API');
+  if (embeddedWorker) {
+    await embeddedWorker.stop();
+  }
   if (pool) {
     await pool.end();
   }
@@ -25,6 +36,9 @@ try {
 }
 
 const shutdown = async () => {
+  if (embeddedWorker) {
+    await embeddedWorker.stop();
+  }
   await app.close();
   if (pool) {
     await pool.end();

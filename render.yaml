@@ -1,4 +1,4 @@
-# Render Blueprint for TokenTrail (Synthetic-Only Educational Simulator)
+# Render Blueprint for TokenTrail (Free-Tier Portfolio Demo)
 # Deploy via: https://dashboard.render.com/blueprint/new
 
 databases:
@@ -22,6 +22,10 @@ services:
         value: 0.0.0.0
       - key: DEMO_FAULT_INJECTION_ENABLED
         value: "false"
+      - key: ENABLE_EMBEDDED_WORKER
+        value: "true"
+      - key: WORKER_POLL_INTERVAL_MS
+        value: "2000"
       - key: RATE_LIMIT_MAX
         value: "120"
       - key: DATABASE_URL
@@ -32,22 +36,6 @@ services:
         generateValue: true
       - key: CORS_ALLOWED_ORIGINS
         sync: false
-
-  - type: worker
-    name: tokentrail-worker
-    runtime: node
-    plan: starter
-    buildCommand: corepack enable && pnpm install --frozen-lockfile
-    startCommand: pnpm --filter @tokentrail/worker start
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: DATABASE_URL
-        fromDatabase:
-          name: tokentrail-db
-          property: connectionString
-      - key: WORKER_POLL_INTERVAL_MS
-        value: "2000"
 
   - type: web
     name: tokentrail-web

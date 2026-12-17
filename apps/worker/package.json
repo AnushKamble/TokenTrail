@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "./src/index.js",
+  "main": "./src/worker.js",
+  "exports": {
+    ".": "./src/worker.js"
+  },
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",

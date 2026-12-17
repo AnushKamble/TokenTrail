@@ -19,6 +19,7 @@
     "@fastify/rate-limit": "^10.2.2",
     "@tokentrail/contracts": "workspace:*",
     "@tokentrail/fixtures": "workspace:*",
+    "@tokentrail/worker": "workspace:*",
     "fastify": "^5.2.1",
     "pg": "^8.14.1"
   }

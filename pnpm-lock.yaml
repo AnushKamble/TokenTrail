@@ -47,6 +47,9 @@ importers:
       '@tokentrail/fixtures':
         specifier: workspace:*
         version: link:../../packages/fixtures
+      '@tokentrail/worker':
+        specifier: workspace:*
+        version: link:../worker
       fastify:
         specifier: ^5.2.1
         version: 5.12.10
