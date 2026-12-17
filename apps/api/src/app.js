@@ -45,6 +45,7 @@ export async function buildApp({
 } = {}) {
   const app = Fastify({
     trustProxy: true,
+    routerOptions: { ignoreTrailingSlash: true },
     logger: logger
       ? {
           level: 'info',
@@ -153,6 +154,15 @@ export async function buildApp({
       },
     });
   });
+
+  app.get('/', async () => ({
+    service: 'tokentrail-api',
+    status: 'ok',
+    syntheticOnly: true,
+    health: '/v1/health',
+    ready: '/v1/ready',
+    openapi: '/v1/openapi.json',
+  }));
 
   app.get('/v1/openapi.json', async () => buildOpenApiSpec());
 

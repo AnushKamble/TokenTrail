@@ -53,7 +53,7 @@ export function authenticateBearer(authHeader, env = process.env) {
   return null;
 }
 
-const PUBLIC_PATHS = new Set(['/v1/health', '/v1/ready', '/v1/openapi.json']);
+const PUBLIC_PATHS = new Set(['/', '/v1/health', '/v1/ready', '/v1/openapi.json']);
 
 /**
  * Registers authentication, RBAC, and safe audit logging hooks on Fastify.
@@ -62,7 +62,8 @@ const PUBLIC_PATHS = new Set(['/v1/health', '/v1/ready', '/v1/openapi.json']);
  */
 export function registerAuthAndAudit(app, { env = process.env } = {}) {
   app.addHook('onRequest', async (request, reply) => {
-    const path = request.url.split('?')[0];
+    const rawPath = request.url.split('?')[0];
+    const path = rawPath.replace(/\/+$/, '') || '/';
     if (request.method === 'OPTIONS' || PUBLIC_PATHS.has(path)) {
       return;
     }

@@ -26,9 +26,16 @@ describe('Authentication, RBAC, CORS, and rate limiting', () => {
     const dummyPool = { async query() { return { rows: [], rowCount: 0 }; } };
     const app = await buildApp({ pool: dummyPool, env });
 
-    // Public endpoints work without token
+    // Public endpoints work without token (including root and trailing slashes)
+    const rootRes = await app.inject({ method: 'GET', url: '/' });
+    expect(rootRes.statusCode).toBe(200);
+    expect(rootRes.json().service).toBe('tokentrail-api');
+
     const health = await app.inject({ method: 'GET', url: '/v1/health' });
     expect(health.statusCode).toBe(200);
+
+    const readyTrailing = await app.inject({ method: 'GET', url: '/v1/ready/' });
+    expect(readyTrailing.statusCode).toBe(200);
 
     // Operator endpoints require Bearer token
     const unauth = await app.inject({ method: 'GET', url: '/v1/transactions' });

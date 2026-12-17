@@ -5,7 +5,7 @@ const TOKEN_STORAGE_KEY = 'tokentrail_operator_token';
 
 export function getOperatorToken() {
   try {
-    return sessionStorage.getItem(TOKEN_STORAGE_KEY) || '';
+    return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
   } catch {
     return '';
   }
@@ -14,9 +14,9 @@ export function getOperatorToken() {
 export function setOperatorToken(token) {
   try {
     if (token) {
-      sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
     } else {
-      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
     }
   } catch {
     // ignore storage errors

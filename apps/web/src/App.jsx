@@ -85,6 +85,20 @@ export default function App() {
             >
               {tokenSaved ? 'Token Active' : 'Set Token'}
             </button>
+            {tokenSaved && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setTokenInput('');
+                  setOperatorToken('');
+                  setTokenSaved(false);
+                  setTokenVersion((v) => v + 1);
+                }}
+              >
+                Clear
+              </button>
+            )}
             {healthState.status === 'ok' && (
               <span className="status-pill status-approved">API HEALTHY</span>
             )}
